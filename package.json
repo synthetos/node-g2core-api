@@ -18,16 +18,19 @@
   "license": "GPL-3.0",
   "dependencies": {
     "chalk": "^1.1.3",
-    "serialport": "^4.0.7",
-    "sprintf-js": "^1.0.3",
-    "yargs": "^6.6.0"
+    "serialport": "^12.0.0",
+    "sprintf-js": "^1.1.3",
+    "yargs": "^17.7.3"
   },
   "bin": {
     "g2": "bin/g2.js",
     "g2_log_analysis": "bin/g2_log_analysis.js"
   },
   "devDependencies": {
-    "eslint": "^4.18.2",
-    "eslint-config-google": "^0.7.1"
+    "eslint": "^8.57.1",
+    "eslint-config-google": "^0.14.0"
+  },
+  "engines": {
+    "node": ">=16"
   }
 }
