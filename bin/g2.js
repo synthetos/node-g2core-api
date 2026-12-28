@@ -31,6 +31,9 @@ let STAT_CODES = {
 };
 
 let args = require('yargs')
+  .usage('Usage: g2 [gcode file] [options]\n\n' +
+    'With a gcode file, streams it to the g2core device. Without one, ' +
+    'opens an interactive console.')
   // .command(['send <gcode>', '* <gcode>'], 'send a gcode file', {
   //  desc: 'Gcode file to run. If omitted, an interactive interface will be ' +
   //         'presented.',
@@ -48,25 +51,23 @@ let args = require('yargs')
   .option('log_default', {
     alias: 'L',
     boolean: true,
-    desc: 'Name of file to log to. Piping STDERR to a file will do the same ' +
-          'thing (and trump this option).',
+    desc: 'Log to a file next to the gcode file, named <gcode file>.log. ' +
+          'Ignored if -g is given.',
   })
   .option('log', {
     alias: 'g',
-    desc: 'Name of file to log to. Piping STDERR to a file will do the same ' +
-          'thing (and trump this option).',
+    desc: 'Name of file to log to (appended).',
   })
   .option('list', {
     alias: 'l',
-    flag: true,
-    desc: 'Name of data serial port. Use -l to see the available ports.',
+    boolean: true,
+    desc: 'List the g2core devices found over USB, then exit.',
   })
   .option('init', {
     alias: 'i',
-    desc: 'Optional path of a JSON file containing the initial settings to ' +
-          'pass to the g2core device after connection. If opmitted, then it ' +
-          ' will use the first of `./g2-core` or `/.g2-core` that is found, ' +
-          'or nothing.',
+    desc: 'Path of a JSON file of settings to send to the g2core device ' +
+          'after connecting, in place of the default setup commands (the ' +
+          'initial status report request is still sent).',
   })
   .option('timed', {
     alias: 'T',

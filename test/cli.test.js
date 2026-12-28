@@ -55,6 +55,12 @@ test('-l prints devices to stdout even when piped', onDarwin, () => {
   assert.match(r.stdout, /path: 'ctl'/);
 });
 
+test('-l with a filename still lists and exits', onDarwin, () => {
+  const r = g2(['-l', 'file.gcode'], {MOCK_LIST: darwinList(synthetos('ctl'))});
+  assert.strictEqual(r.status, 0);
+  assert.match(r.stdout, /path: 'ctl'/);
+});
+
 test('-l with no devices says so', () => {
   const r = g2(['-l']);
   assert.strictEqual(r.status, 0);
