@@ -28,20 +28,31 @@ do not install on current Node.js.
 
 # Usage as a library
 
+This example only reads from the machine: it prints status reports and reads one setting.
+
 ```javascript
 const G2coreAPI = require('g2core-api');
 
 const g2 = new G2coreAPI();
 
-g2.on('error', (err) => console.error(err.message));
-g2.on('open', () => {
-  g2.set({xvm: 12000});        // send settings as JSON
-  g2.write('G0 X10');          // queue a line of gcode
-});
+g2.on('error', (err) => console.error(err.serialPortDataError || err));
 g2.on('statusChanged', (sr) => console.log('status', sr));
 
-g2.openFirst();                // auto-detect over USB, or: g2.open('/dev/ttyACM0', {})
+// setupDone fires once the connection and default setup have finished.
+g2.once('setupDone', async () => {
+  try {
+    console.log('X max velocity:', await g2.set({xvm: null}));  // null = read
+  } catch (err) {
+    console.error(err);
+  }
+});
+
+g2.openFirst();   // auto-detect over USB, or: g2.open('/dev/ttyACM0', {})
 ```
+
+`g2.set({...})` with values changes settings, and `g2.write('G0 X10')` queues gcode that moves
+the machine. Both return before the machine has acted on them; wait for the returned promise or
+the matching events before relying on the result.
 
 See [docs/ReadMe.adoc](https://github.com/synthetos/node-g2core-api/blob/master/docs/ReadMe.adoc)
 for the full API, events and errors.
@@ -49,19 +60,22 @@ for the full API, events and errors.
 # Usage as a command line utility
 
 With exactly one g2core device attached over USB, `g2` finds it automatically and opens an
-interactive console (use `Ctrl-C` to exit):
+interactive console:
 
 ```
   my_host$ g2
-  Pos: X=0.00 Y=0.00 Z=0.00 A=0.00 Vel:0.00 (Ended)
+  Pos: X=0.00 Y=0.00 Z=0.00 A=0.00 Vel:0.00 Feed:0.00 (F100%/S100%) (Ended)
   g2# g0x10
-  Pos: X=10.00 Y=0.00 Z=0.00 A=0.00 Vel:0.00 (Stop)
+  Pos: X=10.00 Y=0.00 Z=0.00 A=0.00 Vel:0.00 Feed:0.00 (F100%/S100%) (Stop)
   g2# ^C
 ```
 
-Use `g2 -l` to list the devices it can find, and `-p PORT` (plus `-d PORT` for a separate data
-port) to pick one. If no device is found or a port cannot be opened, `g2` prints the reason and
-exits with status 1.
+`Ctrl-C` exits. If the machine is running, probing or homing, the first `Ctrl-C` sends a feedhold
+(`!`) instead; press `Ctrl-C` again to exit.
+
+Use `g2 -l` to list the devices it can find (it exits with status 0, and says so if it finds
+none), and `-p PORT` (plus `-d PORT` for a separate data port) to pick one. If no device is found
+when connecting, or a port cannot be opened, `g2` prints the reason and exits with status 1.
 
 To stream a gcode file, pass its name; `g2` shows a progress bar:
 
@@ -93,8 +107,8 @@ Options:
   -g, --log          Name of file to log to (appended).
   -l, --list         List the g2core devices found over USB, then exit.[boolean]
   -i, --init         Path of a JSON file of settings to send to the g2core
-                     device after connecting. When given, the default connection
-                     setup (status report and JSON verbosity) is skipped.
+                     device after connecting, in place of the default setup
+                     commands (the initial status report request is still sent).
   -T, --timed        Read the incoming file looking for timecodes at the
                      beginning of lines and use that for sending (FOR TESTING
                      ONLY)                                             [boolean]
@@ -116,7 +130,7 @@ npm test
 The tests run against serialport's mock binding (`test/mock-serialport.js`), so no hardware is
 needed. They cover line parsing, both-port open/close, port auto-detection on each platform, send
 queue flushing and feedhold tracking, and the `g2` command's error handling. Running them needs
-Node.js 18.8 or newer. CI runs them on Linux and macOS for every push and pull request.
+Node.js 18.8 or newer. CI runs them on Linux and macOS for pull requests and pushes to `master`.
 
 ## Releasing
 

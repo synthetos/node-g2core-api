@@ -66,8 +66,8 @@ let args = require('yargs')
   .option('init', {
     alias: 'i',
     desc: 'Path of a JSON file of settings to send to the g2core device ' +
-          'after connecting. When given, the default connection setup ' +
-          '(status report and JSON verbosity) is skipped.',
+          'after connecting, in place of the default setup commands (the ' +
+          'initial status report request is still sent).',
   })
   .option('timed', {
     alias: 'T',
