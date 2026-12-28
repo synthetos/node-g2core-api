@@ -2,7 +2,7 @@
 // Opening, parsing and closing on mock serial ports.
 const test = require('node:test');
 const assert = require('node:assert');
-const {mock, sleep, openG2, closeG2} = require('./helpers');
+const {mock, sleep, waitFor, openG2, closeG2} = require('./helpers');
 
 test.beforeEach(() => {
   mock.reset();
@@ -70,8 +70,11 @@ test('close() with both ports open does not throw', async () => {
   const onUncaught = (e) => uncaught.push(e);
   process.on('uncaughtException', onUncaught);
   try {
+    const closed = [g.serialPortControl, g.serialPortData]
+        .map((p) => waitFor(p, 'close'));
     g.close();
-    await sleep(50);
+    await Promise.all(closed);
+    await sleep(10);
   } finally {
     process.removeListener('uncaughtException', onUncaught);
   }

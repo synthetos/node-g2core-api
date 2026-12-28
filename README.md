@@ -34,7 +34,7 @@ npm test
 
 The tests run against serialport's mock binding (`test/mock-serialport.js`), so no hardware is
 needed. They cover line parsing, both-port open/close, port auto-detection on each platform, send
-queue flushing and feedhold tracking, and the `g2` command's error handling. Node.js 18 or newer is
+queue flushing and feedhold tracking, and the `g2` command's error handling. Node.js 18.8 or newer is
 needed to run them.
 
 # Usage as a library

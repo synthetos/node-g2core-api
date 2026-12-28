@@ -2,7 +2,7 @@
 // Send-queue flushing and feedhold tracking.
 const test = require('node:test');
 const assert = require('node:assert');
-const {mock, sleep, openG2, closeG2} = require('./helpers');
+const {mock, sleep, portsOpen, openG2, closeG2} = require('./helpers');
 
 test.beforeEach(() => {
   mock.reset();
@@ -89,7 +89,7 @@ test('reports without stat keep hold; open() resets it', async () => {
   assert.strictEqual(g.inHold, true);
   await closeG2(g);
   g.open('/dev/ctl', {dontSetup: true});
-  await sleep(50);
+  await portsOpen(g);
   assert.strictEqual(g.inHold, false);
   await closeG2(g);
 });

@@ -24,7 +24,7 @@ const darwinList = (...items) => JSON.stringify(items);
 const onDarwin = {skip: process.platform !== 'darwin' &&
   'auto-detect cases use the macOS listing rules'};
 
-test('no device found: message on stderr, exit 1', onDarwin, () => {
+test('no device found: message on stderr, exit 1', () => {
   const r = g2([]);
   assert.strictEqual(r.status, 1);
   assert.match(r.stderr, /Autodetect found no connected g2s/);

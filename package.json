@@ -4,7 +4,7 @@
   "description": "Node module for controlling g2core devices.",
   "main": "lib/g2core-api.js",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test test/*.test.js"
   },
   "author": {
     "name": "Synthetos Team",
