@@ -5,6 +5,27 @@
 
 g2core-api is a node library module (`g2core-api`) and a bundled commmand-line utility (`g2`) to abstract communications and control of a device running [Synthetos g2core](https://github.com/synthetos/g2) firmware. Written and maintained by the [Synthetos](http://synthetos.com) core team.
 
+# Requirements
+
+- Node.js 16 or newer (see `.nvmrc` for the version used in development).
+- Serial port support comes from [serialport](https://serialport.io) 12, which ships prebuilt
+  binaries for Linux (including Raspberry Pi), macOS and Windows. If no prebuilt binary matches
+  your platform, npm builds it from source, which needs Python and a C/C++ toolchain
+  (see [node-gyp](https://github.com/nodejs/node-gyp#installation)).
+- On Linux, your user needs access to the serial device (usually membership of the `dialout`
+  group).
+
+```bash
+npm install g2core-api        # as a library
+npm install -g g2core-api     # for the g2 command
+```
+
+To get the current code from GitHub (ahead of the last npm release):
+
+```bash
+npm install -g github:synthetos/node-g2core-api
+```
+
 # Usage as a library
 
 ```javascript
