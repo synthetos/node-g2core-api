@@ -2,12 +2,20 @@
 
 # g2core-api
 
+g2core-api is a Node.js library (`g2core-api`) and a bundled command-line utility (`g2`) for
+communicating with and controlling a device running [Synthetos g2core](https://github.com/synthetos/g2)
+firmware. Written and maintained by the [Synthetos](https://synthetos.com) core team.
 
-g2core-api is a node library module (`g2core-api`) and a bundled commmand-line utility (`g2`) to abstract communications and control of a device running [Synthetos g2core](https://github.com/synthetos/g2) firmware. Written and maintained by the [Synthetos](http://synthetos.com) core team.
+# Install
 
-# Requirements
+```bash
+npm install g2core-api        # as a library
+npm install -g g2core-api     # for the g2 command (may need sudo)
+```
 
-- Node.js 16 or newer (see `.nvmrc` for the version used in development).
+Requirements:
+
+- Node.js 16 or newer.
 - Serial port support comes from [serialport](https://serialport.io) 12, which ships prebuilt
   binaries for Linux (including Raspberry Pi), macOS and Windows. If no prebuilt binary matches
   your platform, npm builds it from source, which needs Python and a C/C++ toolchain
@@ -15,21 +23,91 @@ g2core-api is a node library module (`g2core-api`) and a bundled commmand-line u
 - On Linux, your user needs access to the serial device (usually membership of the `dialout`
   group).
 
-```bash
-npm install g2core-api        # as a library
-npm install -g g2core-api     # for the g2 command
+Version 3.0.0 moved to serialport 12. Releases before 3.0.0 (2.0.x) depend on serialport 4 and
+do not install on current Node.js.
+
+# Usage as a library
+
+```javascript
+const G2coreAPI = require('g2core-api');
+
+const g2 = new G2coreAPI();
+
+g2.on('error', (err) => console.error(err.message));
+g2.on('open', () => {
+  g2.set({xvm: 12000});        // send settings as JSON
+  g2.write('G0 X10');          // queue a line of gcode
+});
+g2.on('statusChanged', (sr) => console.log('status', sr));
+
+g2.openFirst();                // auto-detect over USB, or: g2.open('/dev/ttyACM0', {})
 ```
 
-Version 3.0.0 moved to serialport 12 and needs Node.js 16 or newer. Releases before 3.0.0
-(2.0.x) depend on serialport 4 and do not install on current Node.js.
+See [docs/ReadMe.adoc](https://github.com/synthetos/node-g2core-api/blob/master/docs/ReadMe.adoc)
+for the full API, events and errors.
 
-To get unreleased changes from GitHub instead:
+# Usage as a command line utility
 
-```bash
-npm install -g github:synthetos/node-g2core-api
+With exactly one g2core device attached over USB, `g2` finds it automatically and opens an
+interactive console (use `Ctrl-C` to exit):
+
+```
+  my_host$ g2
+  Pos: X=0.00 Y=0.00 Z=0.00 A=0.00 Vel:0.00 (Ended)
+  g2# g0x10
+  Pos: X=10.00 Y=0.00 Z=0.00 A=0.00 Vel:0.00 (Stop)
+  g2# ^C
 ```
 
-# Tests
+Use `g2 -l` to list the devices it can find, and `-p PORT` (plus `-d PORT` for a separate data
+port) to pick one. If no device is found or a port cannot be opened, `g2` prints the reason and
+exits with status 1.
+
+To stream a gcode file, pass its name; `g2` shows a progress bar:
+
+```
+  my_host$ g2 my_awesome_project.gcode
+  Progress |=========================================================______|  91%
+```
+
+To keep a log of the session, add `-L` (writes `my_awesome_project.gcode.log` next to the file)
+or `-g LOGFILE`.
+
+## `g2` options
+
+```
+Usage: g2 [gcode file] [options]
+
+With a gcode file, streams it to the g2core device. Without one, opens an
+interactive console.
+
+Options:
+      --version      Show version number                               [boolean]
+  -p, --port         Name of serial port. Use -l to see the available ports. If
+                     omitted then `g2` will attempt to auto-detect a g2core
+                     device over USB.
+  -d, --dataport     Name of data serial port. Use -l to see the available
+                     ports. A value for -p must be provided if -d is provided.
+  -L, --log_default  Log to a file next to the gcode file, named <gcode
+                     file>.log. Ignored if -g is given.                [boolean]
+  -g, --log          Name of file to log to (appended).
+  -l, --list         List the g2core devices found over USB, then exit.[boolean]
+  -i, --init         Path of a JSON file of settings to send to the g2core
+                     device after connecting. When given, the default connection
+                     setup (status report and JSON verbosity) is skipped.
+  -T, --timed        Read the incoming file looking for timecodes at the
+                     beginning of lines and use that for sending (FOR TESTING
+                     ONLY)                                             [boolean]
+  -c, --checksum     Send using checksums and sequential line numbers. ONLY FOR
+                     FIRMWARES THAT SUPPORT IT.                        [boolean]
+  -k, --kill         On any error, send a KILLJOB (^D), which will abort sending
+                     and exit.                                         [boolean]
+  -h, --help         Show help                                         [boolean]
+```
+
+# Development
+
+## Tests
 
 ```bash
 npm test
@@ -37,100 +115,16 @@ npm test
 
 The tests run against serialport's mock binding (`test/mock-serialport.js`), so no hardware is
 needed. They cover line parsing, both-port open/close, port auto-detection on each platform, send
-queue flushing and feedhold tracking, and the `g2` command's error handling. Node.js 18.8 or newer is
-needed to run them.
+queue flushing and feedhold tracking, and the `g2` command's error handling. Running them needs
+Node.js 18.8 or newer. CI runs them on Linux and macOS for every push and pull request.
 
-# Releasing
+## Releasing
 
 1. Bump `version` in `package.json` (and `package-lock.json`: `npm install --package-lock-only`)
    in a pull request and merge it.
-2. Tag the merge commit and push the tag: `git tag v3.0.0 && git push origin v3.0.0`.
+2. Tag the merge commit and push the tag, e.g. `git tag -a v3.0.1 -m "g2core-api 3.0.1" && git push origin v3.0.1`.
 
 The `publish` workflow then runs the tests, checks the tag matches `package.json`, and publishes
 to npm with provenance using npm trusted publishing (no npm token is stored in GitHub).
 
-# Usage as a library
-
-```javascript
-// Require "g2core-api" to get access to the G2coreAPI class
-const G2coreAPI = require("g2core-api");
-
-// Then create a g2core_api object, we'll call it 'g2' in our examples
-var g2 = new G2coreAPI();
-```
-
-Now you have a `g2` object, you need to tell it to connect to a g2core device, then you can interact with that device.
-
-See [./docs/ReadMe.adoc](./docs/ReadMe.adoc) for more documentation
-
-
-# Usage as a command line utility
-
-*Note: This is for advanced users and is experimental.*
-
-First install the `g2core-api` npm globally, so the `g2` command will be in your path:
-
-```bash
-  # NOTE: You may need to use sudo or log in as root
-  npm install -g g2core-api
-```
-
-Now you can just execute the `g2` command to get a full "terminal" experience to g2core device.
-
-Or, if you have already `g2core-api` installed and in your local `node_modules`, you can refer to it as `node_modules/.bin/g2` instead.
-
-If there is only one g2core device attached over USB, then you don't need to provide any more parameters:
-
-```
-  my_host$ g2
-  Pos: X=0.00 Y=0.00 Z=0.00 A=0.00 Vel:0.00 (Ended)
-  g2core# g0x10
-  Pos: X=10.00 Y=0.00 Z=0.00 A=0.00 Vel:0.00 (Stop)
-  g2core# ^C
-```
-
-Note: Use `Ctrl-C` to exit.
-
-To send a file with the `g2` utility, simply pass the filename of a gcode file, and it'll give you interactive progress bar:
-
-```
-  my_host$ g2 my_awesome_project.gcode
-  Found command port: '/dev/cu.usbmodem14521' with data port '/dev/cu.usbmodem14523'.
-  g2core# Opening file 'my_awesome_project.gcode' for streaming.
-  Progress |=========================================================______|  91%
-```
-
-If you wish to keep a log of the interaction between the g2core and the `g2` utility, then add the `-L` option to make a log file next to the gcode filename with `.log` added to the name, *or* `-g LOGFILE` parameter to have it save the log in `LOGFILE`.
-
-```
-  my_host$ g2 my_awesome_project.gcode -L
-  Found command port: '/dev/cu.usbmodem14521' with data port '/dev/cu.usbmodem14523'.
-  Opening file 'my_awesome_project.gcode' for streaming.
-  Progress |=========================================================______|  91%
-```
-
-_Note: The `g2` command line utility is still a little rough around the edges. It's still in active development, so update often!_
-
-## `g2(1)` usage
-
-```bash
-Usage: g2 [gcode] [options]
-
-gcode     Gcode file to run
-
-Options:
-   -p PORT, --port PORT        Name of serial port. Use -l to see the available
-                                  ports. If omitted then it will attempt to
-                                  auto-detect a g2core device over USB.
-   -d PORT, --dataport PORT    Name of data-only serial port (optional).
-                                  Use -l to see the available ports.
-   -L                          Make or add to a a log file next to the gcode
-                                  file with '.log' added to the filename.
-   -g LOGFILE, --log LOGFILE   Log to LOGFILE.
-                                  The last -L or -g will be honored.
-   -l, --list                  List the available ports that can be detected.
-                                  Note that this only lists USB devices.
-   -v                          Raise the verbosity level of the command line.
-                                  (Does not effect logging to file, which is
-                                  always at full verbosity.)
-```
+To try unreleased changes: `npm install -g github:synthetos/node-g2core-api`.
