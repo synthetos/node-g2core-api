@@ -15,16 +15,19 @@ g2core-api is a node library module (`g2core-api`) and a bundled commmand-line u
 - On Linux, your user needs access to the serial device (usually membership of the `dialout`
   group).
 
-Install from GitHub to get the current code:
-
 ```bash
-npm install github:synthetos/node-g2core-api      # as a library
-npm install -g github:synthetos/node-g2core-api   # for the g2 command
+npm install g2core-api        # as a library
+npm install -g g2core-api     # for the g2 command
 ```
 
-The `g2core-api` package on npm (2.0.3) is a legacy release: it still depends on serialport 4,
-which does not install on current Node.js. Use the GitHub install until a new release is
-published.
+Version 3.0.0 moved to serialport 12 and needs Node.js 16 or newer. Releases before 3.0.0
+(2.0.x) depend on serialport 4 and do not install on current Node.js.
+
+To get unreleased changes from GitHub instead:
+
+```bash
+npm install -g github:synthetos/node-g2core-api
+```
 
 # Tests
 
@@ -36,6 +39,15 @@ The tests run against serialport's mock binding (`test/mock-serialport.js`), so 
 needed. They cover line parsing, both-port open/close, port auto-detection on each platform, send
 queue flushing and feedhold tracking, and the `g2` command's error handling. Node.js 18.8 or newer is
 needed to run them.
+
+# Releasing
+
+1. Bump `version` in `package.json` (and `package-lock.json`: `npm install --package-lock-only`)
+   in a pull request and merge it.
+2. Tag the merge commit and push the tag: `git tag v3.0.0 && git push origin v3.0.0`.
+
+The `publish` workflow then runs the tests, checks the tag matches `package.json`, and publishes
+to npm with provenance using npm trusted publishing (no npm token is stored in GitHub).
 
 # Usage as a library
 
@@ -60,7 +72,7 @@ First install the `g2core-api` npm globally, so the `g2` command will be in your
 
 ```bash
   # NOTE: You may need to use sudo or log in as root
-  npm install -g github:synthetos/node-g2core-api
+  npm install -g g2core-api
 ```
 
 Now you can just execute the `g2` command to get a full "terminal" experience to g2core device.
