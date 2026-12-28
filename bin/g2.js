@@ -132,9 +132,31 @@ function log_c(x) {
   }
 }
 
+// Set once the device has answered; errors before that mean we never
+// connected (no device found, port missing or busy) and are fatal.
+let connected = false;
+g.once('open', function() {
+  connected = true;
+});
+
 g.on('error', function(err) {
   log(err+'\n');
   log(util.inspect(err.data)+'\n');
+  if (!connected) {
+    let detail = null;
+    if (err && err.serialPortDataError) {
+      // The data port failed to open; the API waits for it forever.
+      let e = err.serialPortDataError;
+      detail = 'data port: ' + ((e && e.message) || e);
+    } else if (err &&
+        /^G2(OpenFirst|OpenFirstList|Open|SerialPort)Error$/.test(err.name)) {
+      detail = (err.data && err.data.message) || err.message || err;
+    }
+    if (detail !== null) {
+      process.stderr.write('g2: ' + detail + '\n');
+      process.exit(1);
+    }
+  }
   if (args.kill && g !== undefined) {
     g.write('\x04'); // send ^d
   }
@@ -144,7 +166,7 @@ if (args.list) {
   g.list().then(function(results) {
     for (let i = 0; i < results.length; i++) {
       let item = results[i];
-      log_c(util.inspect(item));
+      process.stdout.write(util.inspect(item) + '\n');
     }
 
     if (results.length === 0) {
@@ -152,8 +174,10 @@ if (args.list) {
       process.exit(0);
     }
   }).catch(function(e) {
- throw e;
-});
+    process.stderr.write('g2: unable to list ports: ' +
+      ((e && e.message) || e) + '\n');
+    process.exit(1);
+  });
 } else {
   openg2();
 }
@@ -162,7 +186,8 @@ if (args.list) {
  * noG2Found - internal use only
  */
 function noG2Found() {
-  log_c('No g2s were found. (Is it connected and drivers are installed?)');
+  process.stderr.write('No g2s were found. ' +
+    '(Is it connected and drivers are installed?)\n');
 }
 
 // promisify fs.readFile()
